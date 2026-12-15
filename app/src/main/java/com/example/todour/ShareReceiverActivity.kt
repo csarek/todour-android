@@ -70,7 +70,8 @@ class ShareReceiverActivity : ComponentActivity() {
     private fun saveToInbox(vaultUriString: String?, text: String) {
         if (vaultUriString == null || text.isBlank()) return
         val root = DocumentFile.fromTreeUri(this, Uri.parse(vaultUriString)) ?: return
-        val inboxFile = root.findFile("INBOX.md") ?: root.createFile("text/markdown", "INBOX.md") ?: return
+        val inboxFile = root.listFiles().find { it.name?.equals("inbox.md", ignoreCase = true) == true }
+            ?: root.createFile("text/markdown", "inbox.md") ?: return
         val previous = VaultRepository.readFileContent(this, inboxFile.uri)
         val newContent = if (previous.isBlank()) "- ${text.trim()}" else "$previous\n- ${text.trim()}"
         VaultRepository.writeFileContent(this, inboxFile.uri, newContent)
