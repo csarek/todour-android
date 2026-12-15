@@ -52,7 +52,8 @@ class QuickCaptureReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("todour_prefs", Context.MODE_PRIVATE)
         val vaultUriString = prefs.getString("vault_uri", null) ?: return
         val root = DocumentFile.fromTreeUri(context, Uri.parse(vaultUriString)) ?: return
-        val inboxFile = root.findFile("INBOX.md") ?: root.createFile("text/markdown", "INBOX.md") ?: return
+        val inboxFile = root.listFiles().find { it.name?.equals("inbox.md", ignoreCase = true) == true }
+            ?: root.createFile("text/markdown", "inbox.md") ?: return
 
         val previous = readContent(context, inboxFile.uri)
         val newContent = if (previous.isBlank()) "- $text" else "$previous\n- $text"
