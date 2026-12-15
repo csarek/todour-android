@@ -37,10 +37,10 @@ class VoiceCaptureActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val recognizerIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Mondd a jegyzetet...")
-        }
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hu-HU")
+    putExtra(RecognizerIntent.EXTRA_PROMPT, "Mondd a jegyzetet...")
+}
 
         try {
             speechLauncher.launch(recognizerIntent)
