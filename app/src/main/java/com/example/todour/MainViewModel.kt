@@ -126,16 +126,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 withContext(Dispatchers.Main) { onResult(null) }
                 return@launch
             }
-            val existing = root.findFile("INBOX.md")
-            val targetFile = existing ?: root.createFile("text/markdown", "INBOX.md")
+            val existing = root.listFiles().find { it.name?.equals("inbox.md", ignoreCase = true) == true }
+            val targetFile = existing ?: root.createFile("text/markdown", "inbox.md")
             val targetUri = targetFile?.uri
             if (targetUri == null) {
                 withContext(Dispatchers.Main) { onResult(null) }
                 return@launch
             }
 
+            val fileName = targetFile.name ?: "inbox.md"
             val content = readFileContent(context, targetUri)
-            val item = Item(id = targetUri.toString(), name = "INBOX.md", text = content, folder = "")
+            val item = Item(id = targetUri.toString(), name = fileName, text = content, folder = "")
 
             withContext(Dispatchers.Main) {
                 val existingIndex = items.indexOfFirst { it.id == item.id }
