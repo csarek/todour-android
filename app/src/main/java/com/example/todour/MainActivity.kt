@@ -31,8 +31,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-// ---- Szerkesztő-segédfüggvények: beillesztés/kész-jelölés a kurzor pozíciójánál ----
-
 private fun insertAtCursor(value: TextFieldValue, insertText: String): TextFieldValue {
     val selStart = value.selection.start
     val selEnd = value.selection.end
@@ -83,6 +81,7 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
     private var pendingOpenItemId by mutableStateOf<String?>(null)
+    private var pendingOpenTarget by mutableStateOf<String?>(null)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -110,6 +109,7 @@ class MainActivity : ComponentActivity() {
 
         NotificationHelper.createChannel(this)
         pendingOpenItemId = intent?.getStringExtra("open_item_id")
+        pendingOpenTarget = intent?.getStringExtra("open_target")
 
         setContent {
             TodourTheme(darkTheme = viewModel.isDarkTheme) {
@@ -121,7 +121,9 @@ class MainActivity : ComponentActivity() {
                         viewModel = viewModel,
                         onPickFolder = { folderPickerLauncher.launch(null) },
                         openItemId = pendingOpenItemId,
-                        onOpenItemHandled = { pendingOpenItemId = null }
+                        onOpenItemHandled = { pendingOpenItemId = null },
+                        openTarget = pendingOpenTarget,
+                        onOpenTargetHandled = { pendingOpenTarget = null }
                     )
                 }
             }
@@ -136,6 +138,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingOpenItemId = intent.getStringExtra("open_item_id")
+        pendingOpenTarget = intent.getStringExtra("open_target")
     }
 
     override fun onResume() {
@@ -159,7 +162,9 @@ fun TodourApp(
     viewModel: MainViewModel,
     onPickFolder: () -> Unit,
     openItemId: String? = null,
-    onOpenItemHandled: () -> Unit = {}
+    onOpenItemHandled: () -> Unit = {},
+    openTarget: String? = null,
+    onOpenTargetHandled: () -> Unit = {}
 ) {
     var selectedItem by remember { mutableStateOf<Item?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
@@ -183,6 +188,19 @@ fun TodourApp(
             if (found != null) {
                 selectedItem = found
                 onOpenItemHandled()
+            }
+        }
+    }
+
+    LaunchedEffect(openTarget) {
+        when (openTarget) {
+            "inbox" -> {
+                viewModel.getOrOpenInbox { item -> item?.let { selectedItem = it } }
+                onOpenTargetHandled()
+            }
+            "journal" -> {
+                viewModel.getOrOpenTodayNote { item -> item?.let { selectedItem = it } }
+                onOpenTargetHandled()
             }
         }
     }
@@ -473,7 +491,6 @@ fun TodourApp(
                         var editedValue by remember(current.id) { mutableStateOf(TextFieldValue(current.text)) }
                         val backlinks = remember(current.id, viewModel.items.size) { viewModel.backlinksFor(current) }
 
-                        // Gyors beillesztő eszköztár
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -500,16 +517,16 @@ fun TodourApp(
                             TextButton(onClick = {
                                 val result = wrapSelectionAsLink(editedValue)
                                 if (result == null) {
-                                            showLinkHintDialog = true
+                                    showLinkHintDialog = true
                                 } else {
-                                     val (newValue, linkName) = result
+                                    val (newValue, linkName) = result
                                     editedValue = newValue
                                     viewModel.update(current, newValue.text)
-                                        viewModel.createOrOpenLinkedNote(linkName) { linkedItem ->
-                                    selectedItem = linkedItem
-                                            }
-                                        }
-                                }) { Text("🔗 Link") }
+                                    viewModel.createOrOpenLinkedNote(linkName) { linkedItem ->
+                                        selectedItem = linkedItem
+                                    }
+                                }
+                            }) { Text("🔗 Link") }
                         }
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -575,7 +592,6 @@ fun TodourApp(
         }
     }
 
-    // ---- Fókusz dialógus ----
     if (showFocusDialog) {
         val entries = viewModel.focusEntries()
         val today = java.time.LocalDate.now()
@@ -647,7 +663,6 @@ fun TodourApp(
         )
     }
 
-    // ---- TODO / WAIT dialógus ----
     if (showTodoWaitDialog) {
         val entries = viewModel.todoWaitEntries()
         AlertDialog(
@@ -679,7 +694,6 @@ fun TodourApp(
         )
     }
 
-    // ---- Címkék dialógus ----
     if (showTagsDialog) {
         val groups = viewModel.tagIndex()
         AlertDialog(
@@ -718,7 +732,6 @@ fun TodourApp(
         )
     }
 
-    // ---- Határidők (teljes lista) dialógus ----
     if (showDueDialog) {
         val entries = viewModel.dueList()
         val today = java.time.LocalDate.now()
@@ -756,7 +769,6 @@ fun TodourApp(
         )
     }
 
-    // ---- Kontextusok dialógus ----
     if (showContextsDialog) {
         val groups = viewModel.contextIndex()
         AlertDialog(
@@ -795,7 +807,6 @@ fun TodourApp(
         )
     }
 
-    // ---- Napló időrendi dialógus ----
     if (showJournalListDialog) {
         val journalItems = viewModel.journalChronological()
         AlertDialog(
@@ -826,14 +837,15 @@ fun TodourApp(
             }
         )
     }
+
     if (showLinkHintDialog) {
-    AlertDialog(
-        onDismissRequest = { showLinkHintDialog = false },
-        title = { Text("Nincs kijelölés") },
-        text = { Text("Előbb jelölj ki egy szövegrészt a szerkesztőben, amit linkké szeretnél alakítani.") },
-        confirmButton = {
-            TextButton(onClick = { showLinkHintDialog = false }) { Text("Rendben") }
-        }
-    )
-}
+        AlertDialog(
+            onDismissRequest = { showLinkHintDialog = false },
+            title = { Text("Nincs kijelölés") },
+            text = { Text("Előbb jelölj ki egy szövegrészt a szerkesztőben, amit linkké szeretnél alakítani.") },
+            confirmButton = {
+                TextButton(onClick = { showLinkHintDialog = false }) { Text("Rendben") }
+            }
+        )
+    }
 }
