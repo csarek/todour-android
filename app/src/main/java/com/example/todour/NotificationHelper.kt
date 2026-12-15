@@ -32,7 +32,7 @@ object NotificationHelper {
     }
 
     fun showQuickCaptureNotification(context: Context) {
-        fun buildAction(target: String, remoteKey: String, label: String): NotificationCompat.Action {
+        fun buildTextAction(target: String, remoteKey: String, label: String): NotificationCompat.Action {
             val remoteInput = RemoteInput.Builder(remoteKey).setLabel(label).build()
             val intent = Intent(context, QuickCaptureReceiver::class.java).apply {
                 putExtra(EXTRA_TARGET, target)
@@ -48,8 +48,24 @@ object NotificationHelper {
                 .build()
         }
 
-        val inboxAction = buildAction(TARGET_INBOX, KEY_INBOX_INPUT, "Inbox")
-        val journalAction = buildAction(TARGET_JOURNAL, KEY_JOURNAL_INPUT, "Napló")
+        fun buildVoiceAction(target: String, label: String, requestCode: Int): NotificationCompat.Action {
+            val intent = Intent(context, VoiceCaptureActivity::class.java).apply {
+                putExtra(VoiceCaptureActivity.EXTRA_TARGET, target)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            return NotificationCompat.Action.Builder(0, label, pendingIntent).build()
+        }
+
+        val inboxTextAction = buildTextAction(TARGET_INBOX, KEY_INBOX_INPUT, "Inbox ✍️")
+        val inboxVoiceAction = buildVoiceAction(VoiceCaptureActivity.TARGET_INBOX, "Inbox 🎤", 101)
+        val journalTextAction = buildTextAction(TARGET_JOURNAL, KEY_JOURNAL_INPUT, "Napló ✍️")
+        val journalVoiceAction = buildVoiceAction(VoiceCaptureActivity.TARGET_JOURNAL, "Napló 🎤", 102)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_edit)
@@ -57,8 +73,10 @@ object NotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
             .setSortKey("0")
-            .addAction(inboxAction)
-            .addAction(journalAction)
+            .addAction(inboxTextAction)
+            .addAction(inboxVoiceAction)
+            .addAction(journalTextAction)
+            .addAction(journalVoiceAction)
             .build()
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
