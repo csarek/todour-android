@@ -11,8 +11,7 @@ import androidx.core.app.RemoteInput
 object NotificationHelper {
 
     const val CHANNEL_ID = "todour_quick_capture"
-    const val NOTIFICATION_ID_INBOX = 1001
-    const val NOTIFICATION_ID_JOURNAL = 1002
+    const val NOTIFICATION_ID = 1001
     const val KEY_INBOX_INPUT = "key_inbox_input"
     const val KEY_JOURNAL_INPUT = "key_journal_input"
     const val EXTRA_TARGET = "extra_target"
@@ -33,7 +32,7 @@ object NotificationHelper {
     }
 
     private fun buildTextAction(context: Context, target: String, remoteKey: String, label: String, requestCode: Int): NotificationCompat.Action {
-        val remoteInput = RemoteInput.Builder(remoteKey).setLabel(label).build()
+        val remoteInput = RemoteInput.Builder(remoteKey).setLabel("Írd ide...").build()
         val intent = Intent(context, QuickCaptureReceiver::class.java).apply {
             putExtra(EXTRA_TARGET, target)
         }
@@ -65,27 +64,17 @@ object NotificationHelper {
     fun showQuickCaptureNotification(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        val inboxNotification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_edit)
-            .setContentTitle("Todour — Inbox")
+            .setContentTitle("Todour")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
-            .setSortKey("0")
-            .addAction(buildTextAction(context, TARGET_INBOX, KEY_INBOX_INPUT, "Inbox ✍️", 101))
-            .addAction(buildVoiceAction(context, VoiceCaptureActivity.TARGET_INBOX, "Inbox 🎤", 102))
+            .addAction(buildTextAction(context, TARGET_INBOX, KEY_INBOX_INPUT, "📥✍️", 101))
+            .addAction(buildVoiceAction(context, VoiceCaptureActivity.TARGET_INBOX, "📥🎤", 102))
+            .addAction(buildTextAction(context, TARGET_JOURNAL, KEY_JOURNAL_INPUT, "📅✍️", 103))
+            .addAction(buildVoiceAction(context, VoiceCaptureActivity.TARGET_JOURNAL, "📅🎤", 104))
             .build()
 
-        val journalNotification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_edit)
-            .setContentTitle("Todour — Napló")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setOngoing(true)
-            .setSortKey("1")
-            .addAction(buildTextAction(context, TARGET_JOURNAL, KEY_JOURNAL_INPUT, "Napló ✍️", 103))
-            .addAction(buildVoiceAction(context, VoiceCaptureActivity.TARGET_JOURNAL, "Napló 🎤", 104))
-            .build()
-
-        manager.notify(NOTIFICATION_ID_INBOX, inboxNotification)
-        manager.notify(NOTIFICATION_ID_JOURNAL, journalNotification)
+        manager.notify(NOTIFICATION_ID, notification)
     }
 }
