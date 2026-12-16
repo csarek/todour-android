@@ -5,16 +5,13 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
-import androidx.core.app.RemoteInput
 
 object NotificationHelper {
 
     const val CHANNEL_ID = "todour_quick_capture"
     const val NOTIFICATION_ID = 1001
-    const val KEY_INBOX_INPUT = "key_inbox_input"
-    const val KEY_JOURNAL_INPUT = "key_journal_input"
-    const val EXTRA_TARGET = "extra_target"
     const val TARGET_INBOX = "inbox"
     const val TARGET_JOURNAL = "journal"
 
@@ -31,48 +28,47 @@ object NotificationHelper {
         manager.createNotificationChannel(channel)
     }
 
-    private fun buildTextAction(context: Context, target: String, remoteKey: String, label: String, requestCode: Int): NotificationCompat.Action {
-        val remoteInput = RemoteInput.Builder(remoteKey).setLabel("Írd ide...").build()
-        val intent = Intent(context, QuickCaptureReceiver::class.java).apply {
-            putExtra(EXTRA_TARGET, target)
+    private fun openTargetPendingIntent(context: Context, target: String, requestCode: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra("open_target", target)
         }
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        return NotificationCompat.Action.Builder(0, label, pendingIntent)
-            .addRemoteInput(remoteInput)
-            .build()
-    }
-
-    private fun buildVoiceAction(context: Context, target: String, label: String, requestCode: Int): NotificationCompat.Action {
-        val intent = Intent(context, VoiceCaptureActivity::class.java).apply {
-            putExtra(VoiceCaptureActivity.EXTRA_TARGET, target)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        val pendingIntent = PendingIntent.getActivity(
+        return PendingIntent.getActivity(
             context,
             requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        return NotificationCompat.Action.Builder(0, label, pendingIntent).build()
+    }
+
+    private fun voicePendingIntent(context: Context, target: String, requestCode: Int): PendingIntent {
+        val intent = Intent(context, VoiceCaptureActivity::class.java).apply {
+            putExtra(VoiceCaptureActivity.EXTRA_TARGET, target)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     fun showQuickCaptureNotification(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        val views = RemoteViews(context.packageName, R.layout.notification_todour)
+        views.setOnClickPendingIntent(R.id.notif_inbox_text, openTargetPendingIntent(context, TARGET_INBOX, 101))
+        views.setOnClickPendingIntent(R.id.notif_inbox_voice, voicePendingIntent(context, VoiceCaptureActivity.TARGET_INBOX, 102))
+        views.setOnClickPendingIntent(R.id.notif_journal_text, openTargetPendingIntent(context, TARGET_JOURNAL, 103))
+        views.setOnClickPendingIntent(R.id.notif_journal_voice, voicePendingIntent(context, VoiceCaptureActivity.TARGET_JOURNAL, 104))
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_edit)
             .setContentTitle("Todour")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
-            .addAction(buildTextAction(context, TARGET_INBOX, KEY_INBOX_INPUT, "📥✍️", 101))
-            .addAction(buildVoiceAction(context, VoiceCaptureActivity.TARGET_INBOX, "📥🎤", 102))
-            .addAction(buildTextAction(context, TARGET_JOURNAL, KEY_JOURNAL_INPUT, "📅✍️", 103))
-            .addAction(buildVoiceAction(context, VoiceCaptureActivity.TARGET_JOURNAL, "📅🎤", 104))
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(views)
             .build()
 
         manager.notify(NOTIFICATION_ID, notification)
